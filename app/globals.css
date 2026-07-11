@@ -45,3 +45,28 @@ body {
   background: var(--accent);
   color: var(--background);
 }
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.typeline-cursor {
+  display: inline-block;
+  margin-left: 1px;
+  color: var(--accent);
+  animation: typeline-blink 1.1s steps(1) infinite;
+}
+
+@keyframes typeline-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typeline-cursor {
+    animation: none;
+  }
+}

@@ -1,7 +1,7 @@
 // DATA ONLY — every choreography number for the Phase 0 proto lives here.
 // Tuning the feel = editing this file, never the hooks.
 
-export const ACCENT = "#FF6B35";
+export { ACCENT } from "./theme";
 
 export const SPRING_HEIGHT = 0.55;
 

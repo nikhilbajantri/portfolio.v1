@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import LenisProvider from "@/components/LenisProvider";
 
 const ProtoExperience = dynamic(
   () => import("@/components/three/proto/ProtoExperience"),
@@ -26,8 +25,7 @@ const STAGES = [
 
 export default function ProtoPage() {
   return (
-    <LenisProvider>
-      <main className="bg-blueprint relative min-h-screen">
+    <main className="bg-blueprint relative min-h-screen">
         <ProtoExperience />
 
         {/* fixed HUD */}
@@ -56,7 +54,6 @@ export default function ProtoPage() {
             press <span className="text-accent">ENTER</span>
           </p>
         </div>
-      </main>
-    </LenisProvider>
+    </main>
   );
 }

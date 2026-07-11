@@ -2,7 +2,7 @@
 
 import * as THREE from "three";
 import { useEffect, type RefObject } from "react";
-import { ACCENT } from "@/lib/protoStates";
+import { ACCENT } from "@/lib/theme";
 
 /**
  * Every part is TWO mesh sets sharing geometry: an accent wireframe ghost and
