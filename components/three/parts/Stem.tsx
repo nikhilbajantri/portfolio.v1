@@ -63,6 +63,8 @@ export default function Stem({ registry }: PartProps) {
         metalness: 0.08,
         clearcoat: 0.4,
         clearcoatRoughness: 0.35,
+        emissive: ACCENT,
+        emissiveIntensity: 0,
         transparent: true,
         opacity: 0,
       }),

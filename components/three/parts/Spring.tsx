@@ -40,6 +40,8 @@ export default function Spring({ registry }: PartProps) {
         color: "#c9ced6",
         metalness: 1.0,
         roughness: 0.35,
+        emissive: "#FF6B35",
+        emissiveIntensity: 0,
         transparent: true,
         opacity: 0,
       }),

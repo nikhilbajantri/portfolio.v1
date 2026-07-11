@@ -45,7 +45,15 @@ export function createKeycapGeometry() {
   return geo;
 }
 
-export default function Keycap({ registry }: PartProps) {
+export default function Keycap({
+  registry,
+  extraSolidMaterials,
+  children,
+}: PartProps & {
+  /** e.g. the legend material — opacity syncs with the keycap's solidify */
+  extraSolidMaterials?: THREE.Material[];
+  children?: React.ReactNode;
+}) {
   const group = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Group>(null);
 
@@ -58,6 +66,8 @@ export default function Keycap({ registry }: PartProps) {
         metalness: 0.06,
         clearcoat: 0.3,
         clearcoatRoughness: 0.5,
+        emissive: "#FF6B35",
+        emissiveIntensity: 0,
         transparent: true,
         opacity: 0,
       }),
@@ -65,7 +75,10 @@ export default function Keycap({ registry }: PartProps) {
   );
   const ghost = useMemo(() => createGhostMaterial(), []);
   const ghosts = useMemo(() => [ghost], [ghost]);
-  const solids = useMemo(() => [solid], [solid]);
+  const solids = useMemo(
+    () => [solid, ...(extraSolidMaterials ?? [])],
+    [solid, extraSolidMaterials],
+  );
 
   useDispose(useMemo(() => [geometry, solid, ghost], [geometry, solid, ghost]));
   useRegisterPart(registry, "keycap", group, inner, ghosts, solids);
@@ -75,6 +88,7 @@ export default function Keycap({ registry }: PartProps) {
       <group ref={inner}>
         <mesh geometry={geometry} material={solid} renderOrder={1} />
         <mesh geometry={geometry} material={ghost} renderOrder={2} />
+        {children}
       </group>
     </group>
   );
