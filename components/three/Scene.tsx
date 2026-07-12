@@ -2,17 +2,35 @@
 
 import * as THREE from "three";
 import { useEffect, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import type { PartRegistry } from "@/components/three/partRegistry";
 import KeyModel from "@/components/three/KeyModel";
 import SceneChrome from "@/components/three/SceneChrome";
+import GhostKeyboard, { type GhostKeyboardHandles } from "@/components/three/GhostKeyboard";
 import { useAssembly } from "@/components/three/useAssembly";
+import { useReveal } from "@/components/three/useReveal";
 import { usePressAnimation } from "@/components/three/usePressAnimation";
 import { useLegend } from "@/components/three/legendTexture";
 import { ASSEMBLY_PRESS } from "@/lib/assemblyStates";
 import { bus } from "@/lib/bus";
 import { CONTENT } from "@/lib/content";
-import { usePrefersReducedMotion } from "@/lib/hooks";
+import { useIsMobile, usePrefersReducedMotion } from "@/lib/hooks";
+
+/** exposes renderer.info on window.__perf for draw-call verification */
+function PerfProbe() {
+  const gl = useThree((s) => s.gl);
+  const frame = useRef(0);
+  useFrame(() => {
+    frame.current += 1;
+    if (frame.current % 60 === 0) {
+      (window as unknown as Record<string, unknown>).__perf = {
+        calls: gl.info.render.calls,
+        triangles: gl.info.render.triangles,
+      };
+    }
+  });
+  return null;
+}
 
 /** conductor: registry + assembly scrub + press/legend/ENTER wiring */
 export default function Scene() {
@@ -22,6 +40,8 @@ export default function Scene() {
   const progressRef = useRef(0);
   const twitchRef = useRef({ frames: 0 });
   const reduced = usePrefersReducedMotion();
+  const isMobile = useIsMobile();
+  const ghostHandles = useRef<GhostKeyboardHandles>({ mesh: null, plate: null, plateMat: null });
 
   const contactModeRef = useRef(false);
   const pressedOnceRef = useRef(false);
@@ -46,7 +66,18 @@ export default function Scene() {
     }
   });
 
-  useAssembly({ registry, rootRef, shadowRef, progressRef, twitchRef, pressProxy, reduced });
+  const { camProxy } = useAssembly({
+    registry,
+    rootRef,
+    shadowRef,
+    progressRef,
+    twitchRef,
+    pressProxy,
+    reduced,
+  });
+
+  // subscribed after useAssembly so its camera blend wins the frame
+  useReveal({ camProxy, ghost: ghostHandles, reduced, isMobile });
 
   const isLive = () => reduced || progressRef.current >= ASSEMBLY_PRESS.liveAt;
   const pressFrom = (source: "auto" | "user") => {
@@ -126,7 +157,11 @@ export default function Scene() {
 
   return (
     <>
+      <PerfProbe />
       <SceneChrome shadowRef={shadowRef} />
+      {/* scenery, not actors — present from the start so the hero's position
+          is honest; invisible until the reveal fades it in */}
+      <GhostKeyboard handles={ghostHandles} />
       <group ref={rootRef}>
         <KeyModel
           registry={registry}
