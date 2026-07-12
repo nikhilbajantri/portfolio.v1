@@ -9,22 +9,20 @@ import {
   useRegisterPart,
   type PartProps,
 } from "@/components/three/partRegistry";
+import { getRoughnessNoise, ROUGHNESS_NOISE_MEAN } from "@/components/three/textures";
+import { CAP } from "@/lib/capSpec";
 
 /**
- * Rounded box, tapered (wider at the bottom) with a subtly concave top —
- * vertex-warped so it reads as a real keycap, not a plain cube.
- * Base sits at y=0.
+ * Cherry-profile-ish parametric cap: tight edge bevels (CAP.bevel, not blob
+ * rounding), tapered sides, and a CYLINDRICAL dish carved into the top face
+ * (axis along X, like a real row profile). Base sits at y=0.
  */
 export function createKeycapGeometry() {
-  const width = 1.7;
-  const height = 0.55;
-  const depth = 1.7;
-  const geo = new RoundedBoxGeometry(width, height, depth, 5, 0.09);
+  const { width, height, taper, dish, bevel } = CAP;
+  const geo = new RoundedBoxGeometry(width, height, width, 4, bevel);
 
   const pos = geo.attributes.position as THREE.BufferAttribute;
-  const taper = 0.28;
-  const dishDepth = 0.05;
-  const topHalf = (width / 2) * (1 - taper);
+  const halfTop = (width / 2) * (1 - taper);
 
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -34,9 +32,10 @@ export function createKeycapGeometry() {
     const s = 1 - taper * tY;
     const nx = x * s;
     const nz = z * s;
-    const topness = THREE.MathUtils.smoothstep(tY, 0.7, 1);
-    const radial = Math.min(1, (nx * nx + nz * nz) / (topHalf * topHalf));
-    const ny = y - dishDepth * topness * (1 - radial);
+    // cylindrical dish: depth varies with z only, full width along x
+    const topness = THREE.MathUtils.smoothstep(tY, 0.62, 1);
+    const profile = 1 - Math.min(1, (nz / halfTop) ** 2);
+    const ny = y - dish * topness * profile;
     pos.setXYZ(i, nx, ny, nz);
   }
   pos.needsUpdate = true;
@@ -62,10 +61,11 @@ export default function Keycap({
     () =>
       new THREE.MeshPhysicalMaterial({
         color: "#1a1d21",
-        roughness: 0.6,
+        roughness: 0.6 / ROUGHNESS_NOISE_MEAN,
+        roughnessMap: getRoughnessNoise(),
         metalness: 0.06,
-        clearcoat: 0.3,
-        clearcoatRoughness: 0.5,
+        clearcoat: 0.2,
+        clearcoatRoughness: 0.4,
         emissive: "#FF6B35",
         emissiveIntensity: 0,
         transparent: true,

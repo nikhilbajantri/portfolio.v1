@@ -1,58 +1,40 @@
 "use client";
 
-import * as THREE from "three";
-import { useMemo, type RefObject } from "react";
-import { Environment, Lightformer } from "@react-three/drei";
-import { useDispose } from "@/components/three/partRegistry";
+import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 
-/** fake contact shadow — radial gradient, no shadow maps */
-function createShadowTexture() {
-  const size = 256;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, "rgba(0, 0, 0, 0.6)");
-  g.addColorStop(0.55, "rgba(0, 0, 0, 0.25)");
-  g.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  return new THREE.CanvasTexture(canvas);
-}
-
-/** lights + env map + contact shadow, shared by the site scene and /model */
-export default function SceneChrome({
-  shadowRef,
-  shadowOpacity = 0,
-}: {
-  shadowRef?: RefObject<THREE.MeshBasicMaterial | null>;
-  shadowOpacity?: number;
-}) {
-  const shadowTexture = useMemo(() => createShadowTexture(), []);
-  useDispose(useMemo(() => [shadowTexture], [shadowTexture]));
-
+/**
+ * Studio lighting shared by the site scene and /model:
+ * - lightformer env map (no network fetch): top softbox + two long strips —
+ *   the strips are what give the spring/wire elongated steel highlights
+ * - cool rim light from behind-above so the black cap separates from the
+ *   black background at every camera angle
+ * - drei ContactShadows for grounding (no shadow maps)
+ */
+export default function SceneChrome() {
   return (
     <>
-      <ambientLight intensity={0.3} />
-      <directionalLight position={[4, 6, 3]} intensity={1.3} />
-      <directionalLight position={[-5, 2, -4]} intensity={0.45} color="#9db4d6" />
-      {/* local lightformer env map (no network fetch) so metals read properly */}
-      <Environment resolution={128} frames={1}>
-        <Lightformer intensity={1.1} rotation-x={-Math.PI / 2} position={[0, 4, 0]} scale={[8, 8, 1]} />
-        <Lightformer intensity={0.7} rotation-y={Math.PI / 2} position={[-5, 1.5, 1]} scale={[5, 2.5, 1]} color="#cdd6e0" />
-        <Lightformer intensity={0.45} rotation-y={-Math.PI / 2} position={[5, 1, -1]} scale={[5, 2, 1]} color="#ffd9c4" />
+      <ambientLight intensity={0.25} />
+      <directionalLight position={[4, 6, 3]} intensity={1.15} />
+      {/* rim */}
+      <directionalLight position={[-3, 5, -6]} intensity={0.85} color="#8fb3d9" />
+      <Environment resolution={128} frames={1} environmentIntensity={1.15}>
+        {/* top softbox */}
+        <Lightformer intensity={2.0} rotation-x={-Math.PI / 2} position={[0, 5, 0]} scale={[9, 9, 1]} />
+        {/* long thin strips -> elongated highlights on metals */}
+        <Lightformer intensity={1.5} rotation-y={Math.PI / 2} position={[-6, 2, 0]} scale={[7, 1.1, 1]} color="#dfe8f2" />
+        <Lightformer intensity={1.0} rotation-y={-Math.PI / 2} position={[6, 1.5, -1]} scale={[6, 0.9, 1]} color="#ffe2cc" />
+        {/* front fill + a specular ping */}
+        <Lightformer intensity={0.5} rotation-y={Math.PI} position={[0, 1.5, 6]} scale={[7, 2.5, 1]} color="#c9d4e0" />
+        <Lightformer form="ring" intensity={0.7} position={[3, 4, 4]} scale={[2.5, 2.5, 1]} />
       </Environment>
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.45}>
-        <planeGeometry args={[6.5, 6.5]} />
-        <meshBasicMaterial
-          ref={shadowRef}
-          map={shadowTexture}
-          transparent
-          opacity={shadowOpacity}
-          depthWrite={false}
-        />
-      </mesh>
+      <ContactShadows
+        position={[0, -0.43, 0]}
+        opacity={0.5}
+        scale={7.5}
+        blur={2.2}
+        far={2.6}
+        resolution={256}
+      />
     </>
   );
 }

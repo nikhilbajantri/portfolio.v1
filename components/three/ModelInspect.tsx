@@ -29,17 +29,28 @@ function AssembledModel() {
   return <KeyModel registry={registry} />;
 }
 
+function parseVec(param: string | null, fallback: [number, number, number]) {
+  if (!param) return fallback;
+  const v = param.split(",").map(Number);
+  return v.length === 3 && v.every(Number.isFinite) ? (v as [number, number, number]) : fallback;
+}
+
 export default function ModelInspect() {
+  // ?cam=x,y,z&target=x,y,z — camera presets for inspection screenshots
+  const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+  const cam = parseVec(params.get("cam"), [4.2, 2.6, 4.2]);
+  const target = parseVec(params.get("target"), [0, 0.5, 0]);
+
   return (
     <div className="fixed inset-0 z-0">
       <Canvas
         dpr={[1, 1.5]}
-        camera={{ fov: 38, near: 0.1, far: 80, position: [4.2, 2.6, 4.2] }}
+        camera={{ fov: 38, near: 0.1, far: 80, position: cam }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
-        <SceneChrome shadowOpacity={0.8} />
+        <SceneChrome />
         <AssembledModel />
-        <OrbitControls target={[0, 0.5, 0]} enableDamping />
+        <OrbitControls target={target} enableDamping />
       </Canvas>
     </div>
   );

@@ -9,6 +9,7 @@ import {
   useRegisterPart,
   type PartProps,
 } from "@/components/three/partRegistry";
+import { getRoughnessNoise, ROUGHNESS_NOISE_MEAN } from "@/components/three/textures";
 import { ACCENT } from "@/lib/theme";
 
 const TRACES: Array<{ size: [number, number, number]; pos: [number, number, number] }> = [
@@ -29,7 +30,8 @@ export default function Pcb({ registry }: PartProps) {
     () =>
       new THREE.MeshStandardMaterial({
         color: "#0A1210",
-        roughness: 0.7,
+        roughness: 0.7 / ROUGHNESS_NOISE_MEAN,
+        roughnessMap: getRoughnessNoise(),
         metalness: 0.1,
         emissive: ACCENT,
         emissiveIntensity: 0,

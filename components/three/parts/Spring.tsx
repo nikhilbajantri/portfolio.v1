@@ -39,7 +39,7 @@ export default function Spring({ registry }: PartProps) {
       new THREE.MeshStandardMaterial({
         color: "#c9ced6",
         metalness: 1.0,
-        roughness: 0.35,
+        roughness: 0.3,
         emissive: "#FF6B35",
         emissiveIntensity: 0,
         transparent: true,

@@ -4,6 +4,10 @@ import * as THREE from "three";
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { RoundedBoxGeometry } from "three-stdlib";
 import { useDispose } from "@/components/three/partRegistry";
+import {
+  createEnterStabGeometry,
+  createStabSteelMaterial,
+} from "@/components/three/parts/StabilizerWire";
 import { BOARD, CAP_W, GHOST_CAP_BASE_Y, GHOST_KEYS } from "@/lib/keyboardLayout";
 import { REVEAL } from "@/lib/revealStates";
 
@@ -11,6 +15,9 @@ export type GhostKeyboardHandles = {
   mesh: THREE.InstancedMesh | null;
   plate: THREE.LineSegments | null;
   plateMat: THREE.LineBasicMaterial | null;
+  /** the hero ENTER's stabilizer — real steel, fades in with the reveal */
+  stab: THREE.Mesh | null;
+  stabMat: THREE.MeshStandardMaterial | null;
 };
 
 /**
@@ -20,9 +27,9 @@ export type GhostKeyboardHandles = {
  */
 function createGhostCapGeometry() {
   const height = 0.55;
-  const geo = new RoundedBoxGeometry(CAP_W, height, CAP_W, 1, 0.08);
+  const geo = new RoundedBoxGeometry(CAP_W, height, CAP_W, 1, 0.06);
   const pos = geo.attributes.position as THREE.BufferAttribute;
-  const taper = 0.28;
+  const taper = 0.17; // match the hero cap's silhouette
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i);
     const t = (y + height / 2) / height;
@@ -44,6 +51,7 @@ export default function GhostKeyboard({ handles }: { handles: RefObject<GhostKey
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const plateRef = useRef<THREE.LineSegments>(null);
   const plateMatRef = useRef<THREE.LineBasicMaterial>(null);
+  const stabRef = useRef<THREE.Mesh>(null);
 
   const geometry = useMemo(() => createGhostCapGeometry(), []);
   const material = useMemo(
@@ -63,8 +71,15 @@ export default function GhostKeyboard({ handles }: { handles: RefObject<GhostKey
       new THREE.EdgesGeometry(new THREE.BoxGeometry(BOARD.width + 0.8, 0.24, BOARD.depth + 0.8)),
     [],
   );
+  const stabGeo = useMemo(() => createEnterStabGeometry(), []);
+  const stabMat = useMemo(() => createStabSteelMaterial(), []);
 
-  useDispose(useMemo(() => [geometry, material, plateGeo], [geometry, material, plateGeo]));
+  useDispose(
+    useMemo(
+      () => [geometry, material, plateGeo, stabGeo, stabMat],
+      [geometry, material, plateGeo, stabGeo, stabMat],
+    ),
+  );
 
   useLayoutEffect(() => {
     const mesh = meshRef.current;
@@ -88,13 +103,17 @@ export default function GhostKeyboard({ handles }: { handles: RefObject<GhostKey
     handles.current.mesh = mesh;
     handles.current.plate = plateRef.current;
     handles.current.plateMat = plateMatRef.current;
+    handles.current.stab = stabRef.current;
+    handles.current.stabMat = stabMat;
     const h = handles.current;
     return () => {
       h.mesh = null;
       h.plate = null;
       h.plateMat = null;
+      h.stab = null;
+      h.stabMat = null;
     };
-  }, [handles, material]);
+  }, [handles, material, stabMat]);
 
   return (
     <>
@@ -105,6 +124,8 @@ export default function GhostKeyboard({ handles }: { handles: RefObject<GhostKey
         visible={false}
         renderOrder={3}
       />
+      {/* hero ENTER's stabilizer, mounted at the 2.25u slot ends */}
+      <mesh ref={stabRef} geometry={stabGeo} material={stabMat} visible={false} renderOrder={1} />
       <lineSegments
         ref={plateRef}
         geometry={plateGeo}

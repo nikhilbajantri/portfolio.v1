@@ -4,6 +4,9 @@
 // World-space stack (y): PCB top -0.30 | bottom housing -0.30..0.20 |
 // spring base 0.16 | top housing 0.20..0.50 | stem base 0.71 | keycap base 1.0
 
+// NB: the stabilizer wire is no longer part of the lone-switch assembly —
+// a stab belongs to a 2u+ key, so it appears only in the reveal, mounted at
+// the ends of the ENTER slot (see GhostKeyboard).
 export type AssemblyPartId =
   | "pcb"
   | "solderL"
@@ -14,7 +17,6 @@ export type AssemblyPartId =
   | "spring"
   | "stem"
   | "topHousing"
-  | "stabWire"
   | "keycap";
 
 export type AssemblyPartState = {
@@ -42,7 +44,6 @@ export const PART_IDS: AssemblyPartId[] = [
   "spring",
   "stem",
   "topHousing",
-  "stabWire",
   "keycap",
 ];
 
@@ -56,7 +57,6 @@ const FINALS: Record<AssemblyPartId, { pos: [number, number, number]; rot: [numb
   spring: { pos: [0, 0.16, 0], rot: [0, 0, 0] },
   stem: { pos: [0, 0.71, 0], rot: [0, 0, 0] },
   topHousing: { pos: [0, 0.2, 0], rot: [0, 0, 0] },
-  stabWire: { pos: [0, 0.05, 0.95], rot: [0, 0, 0] },
   keycap: { pos: [0, 1.0, 0], rot: [0, 0, 0] },
 };
 
@@ -70,8 +70,7 @@ const TIMES: Record<AssemblyPartId, [number, number]> = {
   leafR: [0.34, 0.42],
   spring: [0.38, 0.48],
   stem: [0.44, 0.52],
-  topHousing: [0.54, 0.64],
-  stabWire: [0.64, 0.74],
+  topHousing: [0.54, 0.68],
   keycap: [0.76, 0.9],
 };
 

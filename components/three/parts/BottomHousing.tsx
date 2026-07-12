@@ -9,13 +9,15 @@ import {
   useRegisterPart,
   type PartProps,
 } from "@/components/three/partRegistry";
+import { getRoughnessNoise, ROUGHNESS_NOISE_MEAN } from "@/components/three/textures";
 import { ACCENT } from "@/lib/theme";
 
-/** matte dark polycarbonate shared by both housings */
+/** matte dark polycarbonate shared by both housings, micro-roughness varied */
 export function createHousingMaterial() {
   return new THREE.MeshStandardMaterial({
     color: "#171A1F",
-    roughness: 0.85,
+    roughness: 0.85 / ROUGHNESS_NOISE_MEAN,
+    roughnessMap: getRoughnessNoise(),
     metalness: 0.05,
     emissive: ACCENT,
     emissiveIntensity: 0,

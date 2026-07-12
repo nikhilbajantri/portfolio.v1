@@ -164,6 +164,13 @@ export function useReveal({ camProxy, ghost, reduced, isMobile }: Options) {
     if (ghost.current.plate) {
       ghost.current.plate.visible = r > 0.001;
     }
+    // the hero's ENTER-slot stabilizer materializes with the keyboard context
+    if (ghost.current.stabMat) {
+      ghost.current.stabMat.opacity = easeInOut(r);
+    }
+    if (ghost.current.stab) {
+      ghost.current.stab.visible = r > 0.001;
+    }
 
     // camera: blend on top of whatever the master rig wrote this frame
     const e = easeInOut(r);

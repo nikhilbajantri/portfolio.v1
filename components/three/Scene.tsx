@@ -36,12 +36,17 @@ function PerfProbe() {
 export default function Scene() {
   const registry = useRef<PartRegistry>(new Map());
   const rootRef = useRef<THREE.Group>(null);
-  const shadowRef = useRef<THREE.MeshBasicMaterial>(null);
   const progressRef = useRef(0);
   const twitchRef = useRef({ frames: 0 });
   const reduced = usePrefersReducedMotion();
   const isMobile = useIsMobile();
-  const ghostHandles = useRef<GhostKeyboardHandles>({ mesh: null, plate: null, plateMat: null });
+  const ghostHandles = useRef<GhostKeyboardHandles>({
+    mesh: null,
+    plate: null,
+    plateMat: null,
+    stab: null,
+    stabMat: null,
+  });
 
   const contactModeRef = useRef(false);
   const pressedOnceRef = useRef(false);
@@ -69,7 +74,6 @@ export default function Scene() {
   const { camProxy } = useAssembly({
     registry,
     rootRef,
-    shadowRef,
     progressRef,
     twitchRef,
     pressProxy,
@@ -159,7 +163,7 @@ export default function Scene() {
   return (
     <>
       <PerfProbe />
-      <SceneChrome shadowRef={shadowRef} />
+      <SceneChrome />
       {/* scenery, not actors — present from the start so the hero's position
           is honest; invisible until the reveal fades it in */}
       <GhostKeyboard handles={ghostHandles} />

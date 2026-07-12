@@ -3,8 +3,10 @@
 // the whole layout is offset so ENTER's true position IS the hero's assembled
 // position — the hero key never moves to "join" the keyboard.
 
-export const U = 1.9; // world units per 1u of key pitch (hero cap 1.7 + 0.2 gap)
-export const CAP_W = 1.7;
+import { CAP } from "@/lib/capSpec";
+
+export const U = 1.9; // world units per 1u of key pitch
+export const CAP_W = CAP.width; // ghost caps match the hero silhouette
 export const GHOST_CAP_BASE_Y = 1.0; // same base height as the hero keycap
 
 type RawKey = { cx: number; zu: number; w: number; enter?: boolean };

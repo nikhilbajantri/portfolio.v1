@@ -10,7 +10,6 @@ import { LeafContact } from "@/components/three/parts/LeafContacts";
 import Spring from "@/components/three/parts/Spring";
 import Stem from "@/components/three/parts/Stem";
 import TopHousing from "@/components/three/parts/TopHousing";
-import StabilizerWire from "@/components/three/parts/StabilizerWire";
 import Keycap from "@/components/three/parts/Keycap";
 import KeycapLegend from "@/components/three/parts/KeycapLegend";
 
@@ -39,7 +38,6 @@ export default function KeyModel({
       <Spring registry={registry} />
       <Stem registry={registry} />
       <TopHousing registry={registry} />
-      <StabilizerWire registry={registry} />
       <group
         onClick={onKeycapClick}
         onPointerOver={() => onKeycapHover?.(true)}

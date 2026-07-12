@@ -38,7 +38,6 @@ export type CamProxy = CameraKey; // theta/dist/height/targetY (t unused at runt
 type Options = {
   registry: RefObject<PartRegistry>;
   rootRef: RefObject<THREE.Group | null>;
-  shadowRef: RefObject<THREE.MeshBasicMaterial | null>;
   /** raw scroll progress of the assembly track, for live/auto-press gating */
   progressRef: RefObject<number>;
   /** stem twitch: applier dips the stem while frames > 0 */
@@ -90,7 +89,6 @@ function finalProxy(id: AssemblyPartId): PartProxy {
 export function useAssembly({
   registry,
   rootRef,
-  shadowRef,
   progressRef,
   twitchRef,
   pressProxy,
@@ -105,7 +103,6 @@ export function useAssembly({
   }
   const camRef = useRef<CamProxy>({ ...ASSEMBLY_CAMERA[0] });
   const globalRef = useRef({ scale: 1 });
-  const shadowProxyRef = useRef({ o: 0 });
   const lockRef = useRef({ e: 0 });
 
   const camera = useThree((s) => s.camera);
@@ -117,7 +114,6 @@ export function useAssembly({
       // fully assembled, static, product-shot camera — site 100% usable
       for (const id of PART_IDS) Object.assign(parts[id], finalProxy(id));
       Object.assign(camRef.current, ASSEMBLY_CAMERA[ASSEMBLY_CAMERA.length - 1]);
-      shadowProxyRef.current.o = 1;
       globalRef.current.scale = 1;
       progressRef.current = 1;
       return;
@@ -127,7 +123,6 @@ export function useAssembly({
     for (const id of PART_IDS) Object.assign(parts[id], explodedProxy(id));
     Object.assign(camRef.current, ASSEMBLY_CAMERA[0]);
     globalRef.current.scale = 1;
-    shadowProxyRef.current.o = 0;
     lockRef.current.e = 0;
 
     const pad = { v: 0 };
@@ -193,9 +188,6 @@ export function useAssembly({
         tl.to(p, { squash: 1, duration: 0.05, ease: "back.out(2.5)" }, land + 0.028);
       }
     }
-
-    // contact shadow with the foundation
-    tl.to(shadowProxyRef.current, { o: 1, duration: 0.12, ease: "none" }, 0.17);
 
     // THE LOCK: emissive pulse along the seams, then the settle, then stillness
     tl.to(lockRef.current, { e: LOCK.pulsePeak, duration: LOCK.pulseRise, ease: "power2.in" }, LOCK.pulseAt);
@@ -330,7 +322,6 @@ export function useAssembly({
     if (twitchRef.current.frames > 0) twitchRef.current.frames -= 1;
 
     rootRef.current?.scale.setScalar(globalRef.current.scale);
-    if (shadowRef.current) shadowRef.current.opacity = shadowProxyRef.current.o * 0.8;
 
     // mobile: fixed portrait camera; desktop: the scrubbed rig
     const cam = isMobile ? MOBILE_CAMERA : camRef.current;
