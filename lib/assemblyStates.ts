@@ -130,7 +130,7 @@ export const LOCK = {
   pulseAt: 0.9,
   pulseRise: 0.018,
   pulseFall: 0.032,
-  pulsePeak: 0.65,
+  pulsePeak: 1.0, // pushes emissive past the bloom threshold at the seam moment
   settleAt: 0.925,
   settleOvershoot: 1.02,
   settleDuration: 0.03,

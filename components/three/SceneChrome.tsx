@@ -1,5 +1,7 @@
 "use client";
 
+import type * as THREE from "three";
+import type { RefObject } from "react";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 
 /**
@@ -10,7 +12,12 @@ import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
  *   black background at every camera angle
  * - drei ContactShadows for grounding (no shadow maps)
  */
-export default function SceneChrome() {
+export default function SceneChrome({
+  shadowsRef,
+}: {
+  /** the reveal fades the lone-switch grounding out (useReveal) */
+  shadowsRef?: RefObject<THREE.Group | null>;
+}) {
   return (
     <>
       <ambientLight intensity={0.25} />
@@ -27,14 +34,16 @@ export default function SceneChrome() {
         <Lightformer intensity={0.5} rotation-y={Math.PI} position={[0, 1.5, 6]} scale={[7, 2.5, 1]} color="#c9d4e0" />
         <Lightformer form="ring" intensity={0.7} position={[3, 4, 4]} scale={[2.5, 2.5, 1]} />
       </Environment>
-      <ContactShadows
-        position={[0, -0.43, 0]}
-        opacity={0.5}
-        scale={7.5}
-        blur={2.2}
-        far={2.6}
-        resolution={256}
-      />
+      <group ref={shadowsRef}>
+        <ContactShadows
+          position={[0, -0.43, 0]}
+          opacity={0.5}
+          scale={7.5}
+          blur={2.2}
+          far={2.6}
+          resolution={256}
+        />
+      </group>
     </>
   );
 }

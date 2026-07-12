@@ -15,6 +15,8 @@ import type { GhostKeyboardHandles } from "@/components/three/GhostKeyboard";
 type Options = {
   camProxy: RefObject<CamProxy>;
   ghost: RefObject<GhostKeyboardHandles>;
+  /** lone-switch contact shadow — faded out as the board takes over */
+  contactShadows?: RefObject<THREE.Group | null>;
   reduced: boolean;
   isMobile: boolean;
 };
@@ -52,7 +54,7 @@ const smooth01 = (x: number) => {
  * back, no pops). Mobile: one 1.2s tween on section entry. Reduced motion:
  * pinned at r=1.
  */
-export function useReveal({ camProxy, ghost, reduced, isMobile }: Options) {
+export function useReveal({ camProxy, ghost, contactShadows, reduced, isMobile }: Options) {
   const proxyRef = useRef({ r: 0 });
   const lastAppliedR = useRef(-1);
   const rippleRef = useRef({ pending: false, start: -1 });
@@ -170,6 +172,15 @@ export function useReveal({ camProxy, ghost, reduced, isMobile }: Options) {
     }
     if (ghost.current.stab) {
       ghost.current.stab.visible = r > 0.001;
+    }
+    // a lone shadow square under one key of 87 reads wrong from overhead
+    if (contactShadows?.current) {
+      const fade = 1 - easeInOut(r);
+      contactShadows.current.visible = fade > 0.02;
+      contactShadows.current.traverse((o) => {
+        const mat = (o as THREE.Mesh).material as THREE.Material | undefined;
+        if (mat && mat.transparent) mat.opacity = 0.5 * fade;
+      });
     }
 
     // camera: blend on top of whatever the master rig wrote this frame

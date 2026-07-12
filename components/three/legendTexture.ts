@@ -56,17 +56,18 @@ export function useLegend() {
   const stateRef = useRef<LegendLabel>("");
   const blendRef = useRef({ b: 1 });
 
-  const material = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        map: painterRef.current?.texture ?? null,
-        transparent: true,
-        opacity: 0, // synced to the keycap's solid opacity by the applier
-        toneMapped: false,
-        depthWrite: false,
-      }),
-    [],
-  );
+  const material = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({
+      map: painterRef.current?.texture ?? null,
+      transparent: true,
+      opacity: 0, // synced to the keycap's solid opacity by the applier
+      toneMapped: false,
+      depthWrite: false,
+    });
+    // slightly HDR so the legend flash crosses the bloom threshold
+    m.color.setScalar(1.35);
+    return m;
+  }, []);
 
   /** instant appearance — the press-moment "N" flash */
   const flash = useCallback((label: LegendLabel) => {

@@ -9,6 +9,17 @@ export default function Home() {
   return (
     <main className="bg-blueprint relative">
       <ExperienceLoader />
+      {/* vignette lives here, not in the composer: the canvas is
+          alpha-composited over this page, so only a DOM overlay can
+          darken the full frame */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 z-[5]"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,0.32) 100%)",
+        }}
+      />
       <NameTypeOverlay />
       {/* DOM content scrolls above the fixed canvas (z-10 vs z-0) */}
       <div className="pointer-events-none relative z-10">

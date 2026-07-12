@@ -11,24 +11,37 @@ import { useAssembly } from "@/components/three/useAssembly";
 import { useReveal } from "@/components/three/useReveal";
 import { usePressAnimation } from "@/components/three/usePressAnimation";
 import { useLegend } from "@/components/three/legendTexture";
+import { gsap } from "@/lib/gsapSetup";
 import { ASSEMBLY_PRESS } from "@/lib/assemblyStates";
 import { bus } from "@/lib/bus";
 import { CONTENT } from "@/lib/content";
 import { useIsMobile, usePrefersReducedMotion } from "@/lib/hooks";
 
-/** exposes renderer.info on window.__perf for draw-call verification */
+/**
+ * Exposes renderer.info on window.__perf for draw-call verification.
+ * autoReset is disabled so the numbers accumulate across ALL passes of a
+ * frame (scene + composer); this probe runs first each frame (priority -1),
+ * reads the previous frame's totals, then resets.
+ */
 function PerfProbe() {
   const gl = useThree((s) => s.gl);
   const frame = useRef(0);
+  useEffect(() => {
+    gl.info.autoReset = false;
+    return () => {
+      gl.info.autoReset = true;
+    };
+  }, [gl]);
   useFrame(() => {
     frame.current += 1;
-    if (frame.current % 60 === 0) {
+    if (frame.current % 30 === 0) {
       (window as unknown as Record<string, unknown>).__perf = {
         calls: gl.info.render.calls,
         triangles: gl.info.render.triangles,
       };
     }
-  });
+    gl.info.reset();
+  }, -1);
   return null;
 }
 
@@ -57,7 +70,13 @@ export default function Scene() {
   const legendRef = useRef(legend);
   legendRef.current = legend;
 
+  // press-glow: HDR emissive kick on the stem, the bloom's main customer
+  const glowRef = useRef({ e: 0 });
+
   const { pressProxy, press } = usePressAnimation(() => {
+    gsap.killTweensOf(glowRef.current);
+    glowRef.current.e = 1.6;
+    gsap.to(glowRef.current, { e: 0, duration: 0.35, ease: "power2.out" });
     // BOTTOM-OUT: the legend "N" flash + the name types out, first time only
     if (!pressedOnceRef.current) {
       pressedOnceRef.current = true;
@@ -77,12 +96,44 @@ export default function Scene() {
     progressRef,
     twitchRef,
     pressProxy,
+    glowRef,
     reduced,
     isMobile,
   });
 
+  const contactShadowsRef = useRef<THREE.Group>(null);
+
   // subscribed after useAssembly so its camera blend wins the frame
-  useReveal({ camProxy, ghost: ghostHandles, reduced, isMobile });
+  const { revealRef } = useReveal({
+    camProxy,
+    ghost: ghostHandles,
+    contactShadows: contactShadowsRef,
+    reduced,
+    isMobile,
+  });
+
+  // A7: cursor parallax — desktop only, lerped, blended out while any
+  // scrub-driven camera move (assembly progress or reveal) is active
+  const parallaxRef = useRef({ px: 0, py: 0, w: 0, lastP: -1, lastR: -1, lastMove: -10 });
+  useFrame(({ camera, pointer, clock }) => {
+    if (isMobile || reduced) return;
+    const s = parallaxRef.current;
+    const t = clock.elapsedTime;
+    const p = progressRef.current;
+    const r = revealRef.current.r;
+    if (Math.abs(p - s.lastP) > 5e-4 || Math.abs(r - s.lastR) > 5e-4) {
+      s.lastMove = t;
+      s.lastP = p;
+      s.lastR = r;
+    }
+    const targetW = t - s.lastMove < 0.3 ? 0 : 1;
+    s.w += (targetW - s.w) * 0.05;
+    s.px += (pointer.x - s.px) * 0.05;
+    s.py += (pointer.y - s.py) * 0.05;
+    if (s.w < 0.001) return;
+    camera.rotateY(-s.px * s.w * 0.026); // ~1.5 deg max
+    camera.rotateX(s.py * s.w * 0.017); // ~1 deg max
+  });
 
   const isLive = () => reduced || progressRef.current >= ASSEMBLY_PRESS.liveAt;
   const pressFrom = (source: "auto" | "user") => {
@@ -163,7 +214,7 @@ export default function Scene() {
   return (
     <>
       <PerfProbe />
-      <SceneChrome />
+      <SceneChrome shadowsRef={contactShadowsRef} />
       {/* scenery, not actors — present from the start so the hero's position
           is honest; invisible until the reveal fades it in */}
       <GhostKeyboard handles={ghostHandles} />

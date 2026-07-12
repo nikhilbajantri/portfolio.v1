@@ -43,6 +43,8 @@ type Options = {
   /** stem twitch: applier dips the stem while frames > 0 */
   twitchRef: RefObject<{ frames: number }>;
   pressProxy?: PressProxy;
+  /** press-glow: extra emissive on the stem, decays after each bottom-out */
+  glowRef?: RefObject<{ e: number }>;
   reduced: boolean;
   /** below lg: discrete IO-driven steps instead of scrub, fixed camera */
   isMobile: boolean;
@@ -92,6 +94,7 @@ export function useAssembly({
   progressRef,
   twitchRef,
   pressProxy,
+  glowRef,
   reduced,
   isMobile,
 }: Options) {
@@ -307,10 +310,11 @@ export function useAssembly({
       for (const m of h.ghostMaterials) {
         m.opacity = GHOST_BASE_OPACITY * p.ghost * (m.userData.opacityScale ?? 1);
       }
+      const glow = id === "stem" ? (glowRef?.current.e ?? 0) : 0;
       for (const m of h.solidMaterials) {
         m.opacity = p.solid;
         if ("emissiveIntensity" in m) {
-          (m as THREE.MeshStandardMaterial).emissiveIntensity = lockE;
+          (m as THREE.MeshStandardMaterial).emissiveIntensity = lockE + glow;
         }
       }
       const ghostVisible = p.ghost > 0.01;
