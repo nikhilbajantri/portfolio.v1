@@ -4,7 +4,7 @@ import { CONTENT } from "@/lib/content";
 
 export default function About() {
   return (
-    <section aria-labelledby="about-heading" className="min-h-[140vh] px-6 py-[18vh] lg:px-16">
+    <section id="about" aria-labelledby="about-heading" className="min-h-[140vh] px-6 py-[18vh] lg:px-16">
       <div className="grid max-w-5xl gap-10 lg:grid-cols-[minmax(0,34rem)_1fr]">
         <div>
           <h2

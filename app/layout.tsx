@@ -6,6 +6,9 @@ import "./globals.css";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  // "optional" keeps the first paint as the final LCP candidate — no late
+  // font-swap repaint; cached return visits render Geist immediately
+  display: "optional",
 });
 
 const geistMono = Geist_Mono({

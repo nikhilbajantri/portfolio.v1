@@ -145,6 +145,19 @@ export const ASSEMBLY_PRESS = {
   rearmBelow: 0.85,
 };
 
+/**
+ * Mobile (< lg): NO scrub. Four discrete steps triggered by section entry,
+ * each a fixed 1.2s tween of the master timeline's progress. Camera fixed.
+ */
+export const MOBILE_STEPS: Array<{ selector: string; progress: number }> = [
+  { selector: "#about", progress: 0.33 }, // foundation
+  { selector: "#projects", progress: 0.53 }, // mechanism
+  { selector: "#projects article:nth-of-type(2)", progress: 0.75 }, // enclosure
+  { selector: "#assembly-end", progress: 1.0 }, // keycap + lock (press auto-fires)
+];
+
+export const MOBILE_STEP_DURATION = 1.2;
+
 export type CameraKey = {
   t: number;
   theta: number;
@@ -152,6 +165,9 @@ export type CameraKey = {
   height: number;
   targetY: number;
 };
+
+/** fixed portrait framing for the mobile discrete mode */
+export const MOBILE_CAMERA: CameraKey = { t: 0, theta: 0.5, dist: 8.6, height: 2.6, targetY: 0.55 };
 
 export const ASSEMBLY_CAMERA: CameraKey[] = [
   { t: 0.0, theta: 0.9, dist: 7.2, height: 2.4, targetY: 0.7 },

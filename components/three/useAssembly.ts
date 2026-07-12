@@ -3,12 +3,15 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { gsap } from "@/lib/gsapSetup";
+import { gsap, ScrollTrigger } from "@/lib/gsapSetup";
 import {
   ASSEMBLY_CAMERA,
   ASSEMBLY_PARTS,
   KEYCAP_CHOREO,
   LOCK,
+  MOBILE_CAMERA,
+  MOBILE_STEP_DURATION,
+  MOBILE_STEPS,
   PART_IDS,
   type AssemblyPartId,
   type CameraKey,
@@ -42,6 +45,8 @@ type Options = {
   twitchRef: RefObject<{ frames: number }>;
   pressProxy?: PressProxy;
   reduced: boolean;
+  /** below lg: discrete IO-driven steps instead of scrub, fixed camera */
+  isMobile: boolean;
 };
 
 function explodedProxy(id: AssemblyPartId): PartProxy {
@@ -90,6 +95,7 @@ export function useAssembly({
   twitchRef,
   pressProxy,
   reduced,
+  isMobile,
 }: Options) {
   const partsRef = useRef<Record<AssemblyPartId, PartProxy> | null>(null);
   if (!partsRef.current) {
@@ -125,18 +131,7 @@ export function useAssembly({
     lockRef.current.e = 0;
 
     const pad = { v: 0 };
-    const tl = gsap.timeline({
-      defaults: { overwrite: "auto" },
-      scrollTrigger: {
-        trigger: "#assembly-track",
-        start: "top top",
-        end: "bottom bottom",
-        scrub: 1, // the 1s smoothing lag is intentional
-        onUpdate: (self) => {
-          progressRef.current = self.progress;
-        },
-      },
-    });
+    const tl = gsap.timeline({ defaults: { overwrite: "auto" }, paused: isMobile });
 
     for (const id of PART_IDS) {
       const s = ASSEMBLY_PARTS[id];
@@ -233,11 +228,54 @@ export function useAssembly({
     // pad timeline to exactly 1 so t-values map 1:1 onto scroll progress
     tl.set(pad, { v: 1 }, 1);
 
+    if (isMobile) {
+      // discrete steps: section entries tween the master timeline forward
+      const cleanups: Array<() => void> = [];
+      MOBILE_STEPS.forEach((step) => {
+        const el = document.querySelector(step.selector);
+        if (!el) return;
+        const io = new IntersectionObserver(
+          ([entry]) => {
+            if (entry.isIntersecting && tl.progress() < step.progress - 0.001) {
+              gsap.to(tl, {
+                progress: step.progress,
+                duration: MOBILE_STEP_DURATION,
+                ease: "power2.inOut",
+                overwrite: true,
+                onUpdate: () => {
+                  progressRef.current = tl.progress();
+                },
+              });
+            }
+          },
+          { rootMargin: "0px 0px -20% 0px" },
+        );
+        io.observe(el);
+        cleanups.push(() => io.disconnect());
+      });
+      return () => {
+        cleanups.forEach((c) => c());
+        gsap.killTweensOf(tl);
+        tl.kill();
+      };
+    }
+
+    const st = ScrollTrigger.create({
+      trigger: "#assembly-track",
+      start: "top top",
+      end: "bottom bottom",
+      scrub: 1, // the 1s smoothing lag is intentional
+      animation: tl,
+      onUpdate: (self) => {
+        progressRef.current = self.progress;
+      },
+    });
+
     return () => {
-      tl.scrollTrigger?.kill();
+      st.kill();
       tl.kill();
     };
-  }, [reduced, progressRef]);
+  }, [reduced, isMobile, progressRef]);
 
   useFrame(({ clock }) => {
     const parts = partsRef.current!;
@@ -294,7 +332,8 @@ export function useAssembly({
     rootRef.current?.scale.setScalar(globalRef.current.scale);
     if (shadowRef.current) shadowRef.current.opacity = shadowProxyRef.current.o * 0.8;
 
-    const cam = camRef.current;
+    // mobile: fixed portrait camera; desktop: the scrubbed rig
+    const cam = isMobile ? MOBILE_CAMERA : camRef.current;
     camera.position.set(Math.sin(cam.theta) * cam.dist, cam.height, Math.cos(cam.theta) * cam.dist);
     camera.lookAt(0, cam.targetY, 0);
   });

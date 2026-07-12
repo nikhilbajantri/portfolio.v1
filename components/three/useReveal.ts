@@ -8,6 +8,7 @@ import { bus } from "@/lib/bus";
 import { ACCENT } from "@/lib/theme";
 import { BOARD, GHOST_KEYS } from "@/lib/keyboardLayout";
 import { REVEAL } from "@/lib/revealStates";
+import { MOBILE_CAMERA } from "@/lib/assemblyStates";
 import type { CamProxy } from "@/components/three/useAssembly";
 import type { GhostKeyboardHandles } from "@/components/three/GhostKeyboard";
 
@@ -167,7 +168,7 @@ export function useReveal({ camProxy, ghost, reduced, isMobile }: Options) {
     // camera: blend on top of whatever the master rig wrote this frame
     const e = easeInOut(r);
     if (e > 0.0001) {
-      const m = camProxy.current;
+      const m = isMobile ? MOBILE_CAMERA : camProxy.current;
       masterPos.set(Math.sin(m.theta) * m.dist, m.height, Math.cos(m.theta) * m.dist);
       masterTgt.set(0, m.targetY, 0);
       camera.position.lerpVectors(masterPos, revealPos, e);

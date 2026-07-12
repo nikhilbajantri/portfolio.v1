@@ -18,7 +18,8 @@ export default function Hero() {
         <h1 className="text-6xl font-semibold tracking-tighter sm:text-7xl lg:text-8xl">
           {CONTENT.name}
         </h1>
-        <p className="mt-6 max-w-md text-lg text-white/65">
+        {/* min-h reserves both lines so the typing effect can't shift layout */}
+        <p className="mt-6 min-h-14 max-w-md text-lg text-white/65">
           <TypeLine text={CONTENT.identity} startDelay={500} speed={26} />
         </p>
       </div>

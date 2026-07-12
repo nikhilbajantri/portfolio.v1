@@ -74,6 +74,7 @@ export default function Scene() {
     twitchRef,
     pressProxy,
     reduced,
+    isMobile,
   });
 
   // subscribed after useAssembly so its camera blend wins the frame

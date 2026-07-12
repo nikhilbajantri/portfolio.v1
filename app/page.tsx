@@ -17,7 +17,7 @@ export default function Home() {
           <Hero />
           <About />
           <Projects />
-          <div aria-hidden className="h-[60vh]" />
+          <div id="assembly-end" aria-hidden className="h-[60vh]" />
         </div>
         <Contact />
       </div>

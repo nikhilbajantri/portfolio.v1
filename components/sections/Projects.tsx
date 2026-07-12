@@ -4,6 +4,7 @@ import { CONTENT } from "@/lib/content";
 export default function Projects() {
   return (
     <section
+      id="projects"
       aria-labelledby="projects-heading"
       className="min-h-[220vh] px-6 py-[16vh] lg:px-16"
     >
