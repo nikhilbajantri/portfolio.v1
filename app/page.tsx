@@ -4,6 +4,7 @@ import Projects from "@/components/sections/Projects";
 import Contact from "@/components/sections/Contact";
 import ExperienceLoader from "@/components/ExperienceLoader";
 import NameTypeOverlay from "@/components/ui/NameTypeOverlay";
+import SoundToggle from "@/components/ui/SoundToggle";
 
 export default function Home() {
   return (
@@ -21,6 +22,7 @@ export default function Home() {
         }}
       />
       <NameTypeOverlay />
+      <SoundToggle />
       {/* DOM content scrolls above the fixed canvas (z-10 vs z-0) */}
       <div className="pointer-events-none relative z-10">
         {/* the master ScrollTrigger scrubs the assembly over this track */}

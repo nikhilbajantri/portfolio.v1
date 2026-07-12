@@ -10,13 +10,15 @@ import { BOARD, GHOST_KEYS } from "@/lib/keyboardLayout";
 import { REVEAL } from "@/lib/revealStates";
 import { MOBILE_CAMERA } from "@/lib/assemblyStates";
 import type { CamProxy } from "@/components/three/useAssembly";
-import type { GhostKeyboardHandles } from "@/components/three/GhostKeyboard";
+import type { GhostKeyboardHandles, PlaygroundChannel } from "@/components/three/GhostKeyboard";
 
 type Options = {
   camProxy: RefObject<CamProxy>;
   ghost: RefObject<GhostKeyboardHandles>;
   /** lone-switch contact shadow — faded out as the board takes over */
   contactShadows?: RefObject<THREE.Group | null>;
+  /** typing playground per-key glow, added into the instance colors */
+  channel?: PlaygroundChannel;
   reduced: boolean;
   isMobile: boolean;
 };
@@ -54,7 +56,14 @@ const smooth01 = (x: number) => {
  * back, no pops). Mobile: one 1.2s tween on section entry. Reduced motion:
  * pinned at r=1.
  */
-export function useReveal({ camProxy, ghost, contactShadows, reduced, isMobile }: Options) {
+export function useReveal({
+  camProxy,
+  ghost,
+  contactShadows,
+  channel,
+  reduced,
+  isMobile,
+}: Options) {
   const proxyRef = useRef({ r: 0 });
   const lastAppliedR = useRef(-1);
   const rippleRef = useRef({ pending: false, start: -1 });
@@ -140,8 +149,9 @@ export function useReveal({ camProxy, ghost, contactShadows, reduced, isMobile }
 
     const mesh = ghost.current.mesh;
     if (mesh) {
+      const typing = (channel?.active ?? 0) > 0;
       // rewrite instance colors only when something actually changes
-      if (r !== lastAppliedR.current || waveActive) {
+      if (r !== lastAppliedR.current || waveActive || typing) {
         const sigma2 = 2 * REVEAL.ripple.width * REVEAL.ripple.width;
         for (let i = 0; i < GHOST_KEYS.length; i++) {
           const k = GHOST_KEYS[i];
@@ -152,11 +162,12 @@ export function useReveal({ camProxy, ghost, contactShadows, reduced, isMobile }
             const d = k.dist - wavePos;
             a += waveAmp * Math.exp(-(d * d) / sigma2);
           }
+          if (channel) a += channel.glow[i]; // pressed keys glow
           mesh.setColorAt(i, setScaledAccent(tmpColor, a));
         }
         mesh.instanceColor!.needsUpdate = true;
-        // keep updating every frame while a wave is running
-        lastAppliedR.current = waveActive ? -1 : r;
+        // keep updating every frame while a wave or typing is active
+        lastAppliedR.current = waveActive || typing ? -1 : r;
       }
       mesh.visible = r > 0.001 || waveActive;
     }

@@ -21,6 +21,23 @@ export type GhostKeyboardHandles = {
 };
 
 /**
+ * Shared per-instance state between the typing playground (writes) and the
+ * reveal's color loop (reads glow). `active` counts keys currently animating
+ * so the color loop knows when to rewrite instance colors.
+ */
+export type PlaygroundChannel = {
+  travel: Float32Array;
+  glow: Float32Array;
+  active: number;
+};
+
+export const createPlaygroundChannel = (): PlaygroundChannel => ({
+  travel: new Float32Array(GHOST_KEYS.length),
+  glow: new Float32Array(GHOST_KEYS.length),
+  active: 0,
+});
+
+/**
  * Low-poly ghost keycap (Phase 0 lesson: dense wireframes read as blobs, so
  * the ghosts do NOT reuse the hero cap's high-segment geometry). Tapered,
  * no dish, base at y=0.
@@ -86,8 +103,10 @@ export default function GhostKeyboard({ handles }: { handles: RefObject<GhostKey
     if (!mesh) return;
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
     const black = new THREE.Color(0, 0, 0);
     GHOST_KEYS.forEach((k, i) => {
+      q.setFromEuler(e.set(...k.restRot)); // seeded ±1° imperfection
       m.compose(
         new THREE.Vector3(k.x, GHOST_CAP_BASE_Y, k.z),
         q,

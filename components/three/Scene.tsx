@@ -6,10 +6,16 @@ import { useFrame, useThree } from "@react-three/fiber";
 import type { PartRegistry } from "@/components/three/partRegistry";
 import KeyModel from "@/components/three/KeyModel";
 import SceneChrome from "@/components/three/SceneChrome";
-import GhostKeyboard, { type GhostKeyboardHandles } from "@/components/three/GhostKeyboard";
+import GhostKeyboard, {
+  createPlaygroundChannel,
+  type GhostKeyboardHandles,
+} from "@/components/three/GhostKeyboard";
 import { useAssembly } from "@/components/three/useAssembly";
 import { useReveal } from "@/components/three/useReveal";
+import { useTypingPlayground } from "@/components/three/useTypingPlayground";
 import { usePressAnimation } from "@/components/three/usePressAnimation";
+import { playThock } from "@/lib/thock";
+import { soundPref } from "@/lib/soundPref";
 import { useLegend } from "@/components/three/legendTexture";
 import { gsap } from "@/lib/gsapSetup";
 import { ASSEMBLY_PRESS } from "@/lib/assemblyStates";
@@ -102,14 +108,27 @@ export default function Scene() {
   });
 
   const contactShadowsRef = useRef<THREE.Group>(null);
+  const channelRef = useRef(createPlaygroundChannel());
 
   // subscribed after useAssembly so its camera blend wins the frame
   const { revealRef } = useReveal({
     camProxy,
     ghost: ghostHandles,
     contactShadows: contactShadowsRef,
+    channel: channelRef.current,
     reduced,
     isMobile,
+  });
+
+  // WORKSTREAM B: the visitor's keyboard drives the ghost board
+  useTypingPlayground({
+    ghost: ghostHandles,
+    channel: channelRef.current,
+    revealRef,
+    contactModeRef,
+    pressHero: () => {
+      if (isLive()) pressFrom("user");
+    },
   });
 
   // A7: cursor parallax — desktop only, lerped, blended out while any
@@ -138,6 +157,9 @@ export default function Scene() {
   const isLive = () => reduced || progressRef.current >= ASSEMBLY_PRESS.liveAt;
   const pressFrom = (source: "auto" | "user") => {
     pressSourceRef.current = source;
+    // sound only on user presses — those are real gestures, so the
+    // AudioContext is never created from a scroll-driven auto-press
+    if (source === "user" && soundPref.get()) playThock(0.7);
     press();
   };
 
@@ -175,6 +197,7 @@ export default function Scene() {
     const io = new IntersectionObserver(
       ([entry]) => {
         contactModeRef.current = entry.isIntersecting;
+        bus.emit("contact-visible", entry.isIntersecting);
         if (entry.isIntersecting) {
           legendRef.current.crossfadeTo("ENTER");
         } else {
